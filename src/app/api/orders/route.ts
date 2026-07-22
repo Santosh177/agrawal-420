@@ -1,7 +1,7 @@
 import { handleRoute, ok, created, HttpError } from "@/shared/lib/api-response";
 import { requireAdmin } from "@/shared/lib/auth";
 import { orderService } from "@/backend/services/order.service";
-import { ORDER_STATUSES, type OrderStatus } from "@/shared/lib/validators";
+import { ORDER_STATUSES, type OrderStatus, type OrderInput } from "@/shared/lib/validators";
 
 export const runtime = "nodejs";
 
@@ -35,7 +35,7 @@ export async function POST(request: Request) {
     const body = await request.json().catch(() => {
       throw new HttpError("Invalid JSON body", 400);
     });
-    const order = await orderService.create(body);
+    const order = await orderService.create(body as OrderInput);
     return created({ order });
   });
 }

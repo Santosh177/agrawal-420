@@ -2,13 +2,14 @@
 
 import type { AdminUserDTO } from "@/admin/types";
 import type { LoginInput } from "@/shared/lib/validators";
+import type { ApiSuccess, ApiError } from "@/shared/lib/api-response";
 
 async function parse<T>(res: Response): Promise<T> {
-  const json = await res.json();
+  const json = (await res.json()) as ApiSuccess<T> | ApiError;
   if (!res.ok || !json.success) {
-    throw new Error(json?.error?.message ?? "Request failed");
+    throw new Error((json as ApiError)?.error?.message ?? "Request failed");
   }
-  return json.data as T;
+  return json.data;
 }
 
 export const authApi = {

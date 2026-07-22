@@ -1,0 +1,7 @@
+JWT_SECRET=change_this_to_a_long_secret
+ADMIN_EMAIL=admin@namkeen420.com
+ADMIN_PASSWORD=admin123
+NEXT_PUBLIC_BUSINESS_WHATSAPP_NUMBER=91XXXXXXXXXX
+NEXT_PUBLIC_APP_URL=https://gsnack.shop
+# From the R2 bucket's Settings -> Public access -> "Public Development URL"
+R2_PUBLIC_URL=https://pub-REPLACE_ME.r2.dev

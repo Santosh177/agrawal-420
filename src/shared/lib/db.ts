@@ -1,48 +1,10 @@
-import mongoose from "mongoose";
-import { env } from "@/shared/lib/env";
+import { drizzle, type DrizzleD1Database } from "drizzle-orm/d1";
+import { getCloudflareContext } from "@opennextjs/cloudflare";
+import * as schema from "@/backend/db/schema";
 
-/**
- * Cached Mongoose connection. In serverless / dev hot-reload environments a new
- * connection would otherwise be created on every request, exhausting the pool.
- */
+export type Database = DrizzleD1Database<typeof schema>;
 
-interface MongooseCache {
-  conn: typeof mongoose | null;
-  promise: Promise<typeof mongoose> | null;
-}
-
-declare global {
-  // eslint-disable-next-line no-var
-  var _mongooseCache: MongooseCache | undefined;
-}
-
-const cache: MongooseCache = global._mongooseCache ?? {
-  conn: null,
-  promise: null,
-};
-
-if (!global._mongooseCache) {
-  global._mongooseCache = cache;
-}
-
-export async function connectDB(): Promise<typeof mongoose> {
-  if (cache.conn) {
-    return cache.conn;
-  }
-
-  if (!cache.promise) {
-    mongoose.set("strictQuery", true);
-    cache.promise = mongoose.connect(env.mongodbUri, {
-      bufferCommands: false,
-    });
-  }
-
-  try {
-    cache.conn = await cache.promise;
-  } catch (error) {
-    cache.promise = null;
-    throw error;
-  }
-
-  return cache.conn;
+export async function getDb(): Promise<Database> {
+  const { env } = await getCloudflareContext({ async: true });
+  return drizzle(env.DB, { schema });
 }

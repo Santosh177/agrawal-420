@@ -1,0 +1,63 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "namkeen420",
+  "main": ".open-next/worker.js",
+  "compatibility_date": "2025-03-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "assets": {
+    "directory": ".open-next/assets",
+    "binding": "ASSETS"
+  },
+
+  // ── Production (default) ────────────────────────────────────────────────
+  // `wrangler deploy` with no --env flag targets this: worker "namkeen420"
+  // on gsnack.shop. This is the live production configuration.
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "gupta-snack",
+      "database_id": "aa6764c3-14c1-4467-bc1d-66682e146f36"
+    }
+  ],
+  "r2_buckets": [
+    {
+      "binding": "PRODUCT_IMAGES",
+      "bucket_name": "snack-images"
+    }
+  ],
+  "vars": {
+    "R2_PUBLIC_URL": "https://pub-f963b6d991e84626b8d130066571de24.r2.dev"
+  },
+  "routes": [
+    { "pattern": "gsnack.shop", "custom_domain": true },
+    { "pattern": "www.gsnack.shop", "custom_domain": true }
+  ],
+
+  // ── Named environments ──────────────────────────────────────────────────
+  // Bindings, vars and routes are NOT inherited from the top level, so each
+  // environment declares its own isolated resources.
+  "env": {
+    "staging": {
+      "name": "namkeen420-staging",
+      "d1_databases": [
+        {
+          "binding": "DB",
+          "database_name": "gupta-snack-staging",
+          "database_id": "4c1c7168-055c-42f1-b274-e645ba8133c0"
+        }
+      ],
+      "r2_buckets": [
+        {
+          "binding": "PRODUCT_IMAGES",
+          "bucket_name": "snack-images-staging"
+        }
+      ],
+      "vars": {
+        "R2_PUBLIC_URL": "https://pub-d9786c30b6bb4408b974dfd3ca6a9749.r2.dev"
+      },
+      "routes": [
+        { "pattern": "staging.gsnack.shop", "custom_domain": true }
+      ]
+    }
+  }
+}

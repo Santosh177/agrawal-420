@@ -11,9 +11,6 @@ function required(name: string, value: string | undefined): string {
 }
 
 export const env = {
-  get mongodbUri(): string {
-    return required("MONGODB_URI", process.env.MONGODB_URI);
-  },
   get jwtSecret(): string {
     return required("JWT_SECRET", process.env.JWT_SECRET);
   },
@@ -23,8 +20,9 @@ export const env = {
   get adminPassword(): string {
     return required("ADMIN_PASSWORD", process.env.ADMIN_PASSWORD);
   },
-  get cloudinaryFolder(): string {
-    return process.env.CLOUDINARY_UPLOAD_FOLDER ?? "namkeen420/products";
+  /** Public base URL for the R2 bucket (e.g. https://pub-xxxx.r2.dev), no trailing slash. */
+  get r2PublicUrl(): string {
+    return required("R2_PUBLIC_URL", process.env.R2_PUBLIC_URL);
   },
 };
 

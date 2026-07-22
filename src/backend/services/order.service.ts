@@ -1,6 +1,6 @@
 import { orderRepository, type OrderFilter } from "@/backend/repositories/order.repository";
 import { productRepository } from "@/backend/repositories/product.repository";
-import type { OrderDocument } from "@/backend/models/Order";
+import type { OrderRow } from "@/backend/db/schema";
 import type { OrderDTO, DashboardStats } from "@/shared/types/orders";
 import {
   orderInputSchema,
@@ -12,25 +12,19 @@ import { productService } from "@/backend/services/product.service";
 
 const REVENUE_STATUSES: OrderStatus[] = ["Paid", "Packed", "Delivered"];
 
-function toDTO(doc: OrderDocument): OrderDTO {
+function toDTO(doc: OrderRow): OrderDTO {
   return {
-    id: String(doc._id),
+    id: doc.id,
     customerName: doc.customerName,
     customerPhone: doc.customerPhone,
     customerAddress: doc.customerAddress,
     notes: doc.notes ?? "",
-    items: doc.items.map((item) => ({
-      productId: String(item.productId),
-      name: item.name,
-      weight: item.weight,
-      quantity: item.quantity,
-      price: item.price,
-    })),
+    items: doc.items,
     subtotal: doc.subtotal,
     status: doc.status,
-    paymentLink: doc.paymentLink,
-    createdAt: doc.createdAt?.toISOString?.() ?? new Date().toISOString(),
-    updatedAt: doc.updatedAt?.toISOString?.() ?? new Date().toISOString(),
+    paymentLink: doc.paymentLink ?? undefined,
+    createdAt: doc.createdAt,
+    updatedAt: doc.updatedAt,
   };
 }
 
@@ -47,7 +41,7 @@ export const orderService = {
           throw new HttpError(`Product unavailable: ${item.name}`, 400);
         }
         return {
-          productId: product._id,
+          productId: product.id,
           name: product.name,
           weight: item.weight,
           quantity: item.quantity,

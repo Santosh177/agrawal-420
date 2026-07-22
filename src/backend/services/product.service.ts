@@ -1,5 +1,5 @@
 import { productRepository, type ProductFilter } from "@/backend/repositories/product.repository";
-import type { ProductDocument } from "@/backend/models/Product";
+import type { ProductRow } from "@/backend/db/schema";
 import type { ProductDTO } from "@/shared/types/products";
 import {
   productInputSchema,
@@ -12,9 +12,9 @@ import { HttpError } from "@/shared/lib/api-response";
 
 const LOW_STOCK_THRESHOLD = 10;
 
-function toDTO(doc: ProductDocument): ProductDTO {
+function toDTO(doc: ProductRow): ProductDTO {
   return {
-    id: String(doc._id),
+    id: doc.id,
     name: doc.name,
     slug: doc.slug,
     category: doc.category,
@@ -25,8 +25,8 @@ function toDTO(doc: ProductDocument): ProductDTO {
     stock: doc.stock,
     isFeatured: doc.isFeatured,
     isActive: doc.isActive,
-    createdAt: doc.createdAt?.toISOString?.() ?? new Date().toISOString(),
-    updatedAt: doc.updatedAt?.toISOString?.() ?? new Date().toISOString(),
+    createdAt: doc.createdAt,
+    updatedAt: doc.updatedAt,
   };
 }
 
@@ -68,7 +68,7 @@ export const productService = {
 
     if (data.slug) {
       const existing = await productRepository.findBySlug(data.slug);
-      if (existing && String(existing._id) !== id) {
+      if (existing && existing.id !== id) {
         throw new HttpError("A product with this slug already exists", 409);
       }
     }

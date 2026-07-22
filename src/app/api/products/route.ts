@@ -1,6 +1,7 @@
 import { handleRoute, ok, created, HttpError } from "@/shared/lib/api-response";
 import { requireAdmin } from "@/shared/lib/auth";
 import { productService } from "@/backend/services/product.service";
+import type { ProductInput } from "@/shared/lib/validators";
 
 export const runtime = "nodejs";
 
@@ -27,7 +28,7 @@ export async function POST(request: Request) {
     const body = await request.json().catch(() => {
       throw new HttpError("Invalid JSON body", 400);
     });
-    const product = await productService.create(body);
+    const product = await productService.create(body as ProductInput);
     return created({ product });
   });
 }

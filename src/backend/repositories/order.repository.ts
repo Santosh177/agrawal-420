@@ -1,6 +1,7 @@
-import { connectDB } from "@/shared/lib/db";
-import { Order, type OrderDocument } from "@/backend/models/Order";
-import type { FilterQuery } from "mongoose";
+import { getDb } from "@/shared/lib/db";
+import { orders } from "@/backend/db/schema";
+import type { OrderRow, NewOrderRow } from "@/backend/db/schema";
+import { eq, and, like, gte, lte, desc, inArray, sql, type SQL } from "drizzle-orm";
 import type { OrderStatus } from "@/shared/lib/validators";
 
 export interface OrderFilter {
@@ -10,56 +11,76 @@ export interface OrderFilter {
   toDate?: Date;
 }
 
-function buildQuery(filter: OrderFilter): FilterQuery<OrderDocument> {
-  const query: FilterQuery<OrderDocument> = {};
-  if (filter.status) query.status = filter.status;
-  if (filter.phone) query.customerPhone = { $regex: filter.phone, $options: "i" };
-  if (filter.fromDate || filter.toDate) {
-    query.createdAt = {};
-    if (filter.fromDate) query.createdAt.$gte = filter.fromDate;
-    if (filter.toDate) query.createdAt.$lte = filter.toDate;
-  }
-  return query;
+function buildConditions(filter: OrderFilter): SQL | undefined {
+  const conditions: SQL[] = [];
+  if (filter.status) conditions.push(eq(orders.status, filter.status));
+  if (filter.phone) conditions.push(like(orders.customerPhone, `%${filter.phone}%`));
+  if (filter.fromDate) conditions.push(gte(orders.createdAt, filter.fromDate.toISOString()));
+  if (filter.toDate) conditions.push(lte(orders.createdAt, filter.toDate.toISOString()));
+  return conditions.length ? and(...conditions) : undefined;
 }
 
 export const orderRepository = {
-  async findMany(filter: OrderFilter = {}): Promise<OrderDocument[]> {
-    await connectDB();
-    return Order.find(buildQuery(filter))
-      .sort({ createdAt: -1 })
-      .lean<OrderDocument[]>();
+  async findMany(filter: OrderFilter = {}): Promise<OrderRow[]> {
+    const db = await getDb();
+    return db
+      .select()
+      .from(orders)
+      .where(buildConditions(filter))
+      .orderBy(desc(orders.createdAt));
   },
 
-  async findById(id: string): Promise<OrderDocument | null> {
-    await connectDB();
-    return Order.findById(id).lean<OrderDocument>();
+  async findById(id: string): Promise<OrderRow | null> {
+    const db = await getDb();
+    const rows = await db.select().from(orders).where(eq(orders.id, id)).limit(1);
+    return rows[0] ?? null;
   },
 
-  async create(data: Partial<OrderDocument>): Promise<OrderDocument> {
-    await connectDB();
-    const doc = await Order.create(data);
-    return doc.toObject();
+  async create(data: Partial<NewOrderRow>): Promise<OrderRow> {
+    const db = await getDb();
+    const now = new Date().toISOString();
+    const row: NewOrderRow = {
+      id: crypto.randomUUID(),
+      customerName: data.customerName!,
+      customerPhone: data.customerPhone!,
+      customerAddress: data.customerAddress!,
+      notes: data.notes ?? "",
+      items: data.items ?? [],
+      subtotal: data.subtotal!,
+      status: data.status ?? "New",
+      paymentLink: data.paymentLink,
+      createdAt: now,
+      updatedAt: now,
+    };
+    await db.insert(orders).values(row);
+    return row as OrderRow;
   },
 
-  async update(
-    id: string,
-    data: Partial<OrderDocument>
-  ): Promise<OrderDocument | null> {
-    await connectDB();
-    return Order.findByIdAndUpdate(id, data, { new: true }).lean<OrderDocument>();
+  async update(id: string, data: Partial<NewOrderRow>): Promise<OrderRow | null> {
+    const db = await getDb();
+    const updatedAt = new Date().toISOString();
+    await db
+      .update(orders)
+      .set({ ...data, updatedAt })
+      .where(eq(orders.id, id));
+    return this.findById(id);
   },
 
   async count(filter: OrderFilter = {}): Promise<number> {
-    await connectDB();
-    return Order.countDocuments(buildQuery(filter));
+    const db = await getDb();
+    const result = await db
+      .select({ count: sql<number>`count(*)` })
+      .from(orders)
+      .where(buildConditions(filter));
+    return result[0]?.count ?? 0;
   },
 
   async sumRevenue(statuses: OrderStatus[]): Promise<number> {
-    await connectDB();
-    const result = await Order.aggregate<{ total: number }>([
-      { $match: { status: { $in: statuses } } },
-      { $group: { _id: null, total: { $sum: "$subtotal" } } },
-    ]);
+    const db = await getDb();
+    const result = await db
+      .select({ total: sql<number>`coalesce(sum(${orders.subtotal}), 0)` })
+      .from(orders)
+      .where(inArray(orders.status, statuses));
     return result[0]?.total ?? 0;
   },
 };

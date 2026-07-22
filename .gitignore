@@ -33,3 +33,8 @@ next-env.d.ts
 # deployment
 .env.production.local
 .env.development.local
+
+# cloudflare / wrangler
+.dev.vars
+.wrangler/
+.open-next/

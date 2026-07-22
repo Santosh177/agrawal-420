@@ -20,7 +20,7 @@ export const authService = {
     }
 
     const token = await signToken({
-      sub: String(user._id),
+      sub: user.id,
       email: user.email,
       role: "admin",
     });
@@ -28,7 +28,7 @@ export const authService = {
     return {
       token,
       user: {
-        id: String(user._id),
+        id: user.id,
         name: user.name,
         email: user.email,
         role: "admin",
@@ -40,7 +40,7 @@ export const authService = {
     const user = await userRepository.findById(userId);
     if (!user) throw new HttpError("User not found", 404);
     return {
-      id: String(user._id),
+      id: user.id,
       name: user.name,
       email: user.email,
       role: "admin",

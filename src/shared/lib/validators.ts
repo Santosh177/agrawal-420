@@ -10,9 +10,9 @@ export const ORDER_STATUSES = [
   "Cancelled",
 ] as const;
 
-export const objectIdSchema = z
-  .string()
-  .regex(/^[0-9a-fA-F]{24}$/, "Invalid id");
+// Accepts UUIDs (new rows) and legacy 24-char Mongo ObjectId hex strings
+// (rows migrated from the old MongoDB data), both stored as plain TEXT ids.
+export const objectIdSchema = z.string().min(1, "Invalid id");
 
 export const loginSchema = z.object({
   email: z.string().email("Valid email required"),
