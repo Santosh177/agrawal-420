@@ -1,0 +1,36 @@
+{
+  "cli": {
+    "version": ">= 12.0.0",
+    "appVersionSource": "local"
+  },
+  "build": {
+    "development": {
+      "developmentClient": true,
+      "distribution": "internal",
+      "env": {
+        "API_BASE_URL": "https://staging.gsnack.shop",
+        "BUSINESS_WHATSAPP_NUMBER": "919024049231"
+      }
+    },
+    "preview": {
+      "distribution": "internal",
+      "android": {
+        "buildType": "apk"
+      },
+      "env": {
+        "API_BASE_URL": "https://staging.gsnack.shop",
+        "BUSINESS_WHATSAPP_NUMBER": "919024049231"
+      }
+    },
+    "production": {
+      "distribution": "internal",
+      "android": {
+        "buildType": "apk"
+      },
+      "env": {
+        "API_BASE_URL": "https://gsnack.shop",
+        "BUSINESS_WHATSAPP_NUMBER": "919024049231"
+      }
+    }
+  }
+}
