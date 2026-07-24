@@ -49,6 +49,63 @@ export function buildOrderMessage(
   ].join("\n");
 }
 
+export interface DeliveryDetails {
+  shopName: string;
+  contactName: string;
+  mobile: string;
+  address: string;
+  city: string;
+  pincode: string;
+}
+
+export interface ChatpatOrderLine {
+  name: string;
+  packLabel: string;
+  quantity: number;
+  lineTotal: number;
+}
+
+/** True only when every delivery field is filled — gates "Send on WhatsApp". */
+export function isDeliveryComplete(d: DeliveryDetails): boolean {
+  return (
+    d.shopName.trim() !== "" &&
+    d.contactName.trim() !== "" &&
+    /^\d{10}$/.test(d.mobile.trim()) &&
+    d.address.trim() !== "" &&
+    d.city.trim() !== "" &&
+    /^\d{6}$/.test(d.pincode.trim())
+  );
+}
+
+/** Auto-composed wholesale order message, previewed live before sending. */
+export function buildChatpatOrderMessage(
+  lines: ChatpatOrderLine[],
+  itemCount: number,
+  estTotal: number,
+  d: DeliveryDetails
+): string {
+  const itemLines = lines
+    .map(
+      (l, i) =>
+        `${i + 1}. ${l.name} — ${l.packLabel} × ${l.quantity} = ${formatRupees(
+          l.lineTotal
+        )}`
+    )
+    .join("\n");
+
+  return [
+    "Hello Chatpat 👋 I would like to place a wholesale order:",
+    "",
+    itemLines,
+    "",
+    `Items: ${itemCount} | Est. total: ${formatRupees(estTotal)}`,
+    "",
+    `Deliver to: ${d.shopName}, ${d.contactName} · ${d.mobile}, ${d.address}, ${d.city}, ${d.pincode}`,
+    "",
+    "Please confirm stock & final rate. Thank you!",
+  ].join("\n");
+}
+
 function normalizeNumber(raw: string): string {
   return raw.replace(/\D/g, "");
 }

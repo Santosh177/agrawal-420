@@ -1,247 +1,192 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import {
-  View,
-  Text,
-  ScrollView,
-  Image,
-  Pressable,
-  StyleSheet,
   ActivityIndicator,
+  Dimensions,
+  Pressable,
   RefreshControl,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
 } from "react-native";
-import { Stack, useRouter } from "expo-router";
-import { listProducts } from "@/api/products";
-import type { ProductDTO } from "@/types/products";
-import { formatRupees } from "@/lib/format";
-import { openWhatsApp } from "@/lib/whatsapp";
-import { CartButton } from "@/components/CartButton";
-import { BRAND, TEXT, MUTED, BORDER, SURFACE } from "@/theme";
+import { ScrollView as HScrollView } from "react-native-gesture-handler";
+import { useRouter } from "expo-router";
+import { Ionicons } from "@expo/vector-icons";
+import { useCatalogStore } from "@/features/catalog/store";
+import { useRecentStore } from "@/features/catalog/recent";
+import { CATEGORIES } from "@/features/catalog/categories";
+import type { CatalogProduct } from "@/features/catalog/model";
+import { AppHeader } from "@/components/AppHeader";
+import { BottomNav } from "@/components/BottomNav";
+import { ProductRail } from "@/components/ProductRail";
+import { PackPickerSheet } from "@/components/PackPickerSheet";
+import { colors, fonts, radius, shadow, space, type } from "@/theme";
 
-const HERO_IMAGE =
-  "https://res.cloudinary.com/dvqdayvz1/image/upload/v1780837747/HeroBanner1_qnfpkp.jpg";
+const { width } = Dimensions.get("window");
+const BANNER_W = width - space.lg * 2;
+
+const BANNERS = [
+  { title: "Flat ₹100 off", sub: "on your first wholesale order", bg: colors.brand, fg: colors.onBrand, emoji: "🎉" },
+  { title: "Free delivery", sub: "on orders above ₹999", bg: colors.info, fg: colors.onBrand, emoji: "🚚" },
+];
 
 export default function HomeScreen() {
   const router = useRouter();
-  const [products, setProducts] = useState<ProductDTO[]>([]);
-  const [loading, setLoading] = useState(true);
+  const { products, loading, loaded, error, load } = useCatalogStore();
+  const recentIds = useRecentStore((s) => s.ids);
   const [refreshing, setRefreshing] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-
-  const load = useCallback(async () => {
-    try {
-      setError(null);
-      setProducts(await listProducts());
-    } catch (e) {
-      setError(e instanceof Error ? e.message : "Failed to load products");
-    } finally {
-      setLoading(false);
-      setRefreshing(false);
-    }
-  }, []);
+  const [picker, setPicker] = useState<CatalogProduct | null>(null);
 
   useEffect(() => {
     load();
   }, [load]);
 
-  const onRefresh = useCallback(() => {
+  const onRefresh = useCallback(async () => {
     setRefreshing(true);
-    load();
+    await load(true);
+    setRefreshing(false);
   }, [load]);
 
-  const featured = products.filter((p) => p.isFeatured).slice(0, 4);
-  const categories = Array.from(new Set(products.map((p) => p.category))).sort();
+  const rails = useMemo(() => {
+    const byRating = [...products].sort((a, b) => b.rating - a.rating);
+    const deals = [...products].filter((p) => p.discountPct > 0).sort((a, b) => b.discountPct - a.discountPct);
+    const namkeen = products.filter((p) => p.category.toLowerCase() === "namkeen");
+    const recent = recentIds.map((id) => products.find((p) => p.id === id)).filter(Boolean) as CatalogProduct[];
+    return {
+      best: byRating.slice(0, 10),
+      deals: deals.slice(0, 10),
+      namkeen: namkeen.slice(0, 10),
+      recent: recent.slice(0, 10),
+    };
+  }, [products, recentIds]);
+
+  const cats = useMemo(() => {
+    const present = new Set(products.map((p) => p.category.toLowerCase()));
+    const listed = CATEGORIES.filter((c) => present.has(c.slug));
+    return listed.length ? listed : CATEGORIES;
+  }, [products]);
+
+  if (loading && !loaded) {
+    return (
+      <View style={styles.center}>
+        <ActivityIndicator color={colors.brand} size="large" />
+      </View>
+    );
+  }
 
   return (
-    <ScrollView
-      style={styles.container}
-      contentContainerStyle={styles.content}
-      refreshControl={
-        <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={BRAND} />
-      }
-    >
-      <Stack.Screen options={{ headerRight: () => <CartButton /> }} />
+    <View style={styles.root}>
+      <AppHeader variant="brand" />
+      <ScrollView
+        contentContainerStyle={styles.content}
+        showsVerticalScrollIndicator={false}
+        refreshControl={
+          <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.brand} />
+        }
+      >
+        {/* Search */}
+        <Pressable style={styles.search} onPress={() => router.push("/search")}>
+          <Ionicons name="search" size={18} color={colors.textMuted} />
+          <Text style={styles.searchText}>Search namkeen, biscuits, papad…</Text>
+        </Pressable>
 
-      {/* Hero */}
-      <View style={styles.hero}>
-        <Image source={{ uri: HERO_IMAGE }} style={styles.heroImage} />
-        <View style={styles.heroOverlay} />
-        <View style={styles.heroInner}>
-          <Text style={styles.heroTag}>Freshly made · Crunchy · Authentic</Text>
-          <Text style={styles.heroTitle}>Namkeen 420</Text>
-          <Text style={styles.heroSubtitle}>
-            Traditional Indian namkeen and snacks, made fresh and delivered to your door.
-          </Text>
-          <View style={styles.heroButtons}>
-            <Pressable style={styles.btnLight} onPress={() => router.push("/products")}>
-              <Text style={styles.btnLightText}>Browse products</Text>
-            </Pressable>
-            <Pressable
-              style={styles.btnOutline}
-              onPress={() => openWhatsApp("Hello Namkeen 420, I would like to place an order.")}
-            >
-              <Text style={styles.btnOutlineText}>Order on WhatsApp</Text>
-            </Pressable>
-          </View>
-        </View>
-      </View>
-
-      {loading ? (
-        <View style={styles.center}>
-          <ActivityIndicator size="large" color={BRAND} />
-        </View>
-      ) : error ? (
-        <View style={styles.center}>
-          <Text style={styles.errorText}>{error}</Text>
-          <Pressable style={styles.retryBtn} onPress={load}>
-            <Text style={styles.retryText}>Retry</Text>
-          </Pressable>
-        </View>
-      ) : (
-        <>
-          {/* Categories */}
-          {categories.length > 0 ? (
-            <View style={styles.section}>
-              <Text style={styles.sectionTitle}>Categories</Text>
-              <View style={styles.chips}>
-                {categories.map((c) => (
-                  <Pressable key={c} style={styles.chip} onPress={() => router.push("/products")}>
-                    <Text style={styles.chipText}>{c}</Text>
-                  </Pressable>
-                ))}
+        {/* Promo banners */}
+        <HScrollView
+          horizontal
+          pagingEnabled
+          showsHorizontalScrollIndicator={false}
+          decelerationRate="fast"
+          snapToInterval={BANNER_W + space.md}
+          contentContainerStyle={styles.banners}
+        >
+          {BANNERS.map((b) => (
+            <View key={b.title} style={[styles.banner, { width: BANNER_W, backgroundColor: b.bg }]}>
+              <View style={{ flex: 1 }}>
+                <Text style={[styles.bannerTitle, { color: b.fg }]}>{b.title}</Text>
+                <Text style={[styles.bannerSub, { color: b.fg }]}>{b.sub}</Text>
               </View>
+              <Text style={styles.bannerEmoji}>{b.emoji}</Text>
             </View>
-          ) : null}
+          ))}
+        </HScrollView>
 
-          {/* Featured */}
-          <View style={styles.section}>
-            <View style={styles.sectionHeader}>
-              <Text style={styles.sectionTitle}>Featured products</Text>
-              <Pressable onPress={() => router.push("/products")}>
-                <Text style={styles.viewAll}>View all →</Text>
-              </Pressable>
-            </View>
-
-            {featured.length === 0 ? (
-              <Text style={styles.muted}>No featured products yet.</Text>
-            ) : (
-              <View style={styles.grid}>
-                {featured.map((p) => (
-                  <Pressable
-                    key={p.id}
-                    style={styles.gridCard}
-                    onPress={() => router.push(`/product/${p.id}`)}
-                  >
-                    <Image source={{ uri: p.imageUrl }} style={styles.gridImage} />
-                    <View style={styles.gridBody}>
-                      <Text style={styles.gridName} numberOfLines={1}>
-                        {p.name}
-                      </Text>
-                      <Text style={styles.gridPrice}>{formatRupees(p.price)}</Text>
-                    </View>
-                  </Pressable>
-                ))}
+        {/* Category rail */}
+        <View style={styles.catHeader}>
+          <Text style={styles.sectionTitle}>Shop by category</Text>
+        </View>
+        <HScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.catRail}>
+          {cats.map((c) => (
+            <Pressable key={c.slug} style={styles.cat} onPress={() => router.push(`/category/${c.slug}`)}>
+              <View style={[styles.catIcon, { backgroundColor: c.tint }]}>
+                <Text style={styles.catEmoji}>{c.emoji}</Text>
               </View>
-            )}
-          </View>
+              <Text style={styles.catLabel}>{c.label}</Text>
+            </Pressable>
+          ))}
+        </HScrollView>
 
-          {/* CTA */}
-          <View style={styles.section}>
-            <View style={styles.cta}>
-              <Text style={styles.ctaTitle}>Ready to snack?</Text>
-              <Text style={styles.ctaText}>
-                Add your favourites to the cart and send your order on WhatsApp. We confirm
-                availability and share a payment link.
-              </Text>
-              <Pressable style={styles.ctaBtn} onPress={() => router.push("/products")}>
-                <Text style={styles.ctaBtnText}>Start your order</Text>
-              </Pressable>
-            </View>
-          </View>
-        </>
-      )}
-    </ScrollView>
+        {error && <Text style={styles.error}>{error}</Text>}
+
+        <ProductRail title="Best sellers" products={rails.best} onAdd={setPicker} />
+        <ProductRail title="Deals of the day" products={rails.deals} onAdd={setPicker} />
+        <ProductRail
+          title="Popular namkeen"
+          products={rails.namkeen}
+          onAdd={setPicker}
+          onSeeAll={() => router.push("/listing/namkeen")}
+        />
+        <ProductRail title="Recently viewed" products={rails.recent} onAdd={setPicker} />
+
+        <View style={{ height: space.xxl }} />
+      </ScrollView>
+
+      <BottomNav active="home" />
+      <PackPickerSheet product={picker} onClose={() => setPicker(null)} />
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1 },
-  content: { paddingBottom: 32 },
-  center: { alignItems: "center", justifyContent: "center", padding: 40, gap: 12 },
-
-  hero: { position: "relative", minHeight: 300, justifyContent: "center" },
-  heroImage: { position: "absolute", top: 0, left: 0, right: 0, bottom: 0 },
-  heroOverlay: {
-    position: "absolute",
-    top: 0,
-    left: 0,
-    right: 0,
-    bottom: 0,
-    backgroundColor: "rgba(180,60,10,0.72)",
-  },
-  heroInner: { padding: 24, gap: 10 },
-  heroTag: {
-    color: "#fff",
-    fontSize: 13,
-    fontWeight: "600",
-    backgroundColor: "rgba(255,255,255,0.22)",
-    alignSelf: "flex-start",
-    paddingHorizontal: 12,
-    paddingVertical: 5,
-    borderRadius: 999,
-    overflow: "hidden",
-  },
-  heroTitle: { color: "#fff", fontSize: 40, fontWeight: "900" },
-  heroSubtitle: { color: "rgba(255,255,255,0.92)", fontSize: 16, lineHeight: 22, maxWidth: 420 },
-  heroButtons: { flexDirection: "row", flexWrap: "wrap", gap: 12, marginTop: 8 },
-  btnLight: { backgroundColor: "#fff", paddingHorizontal: 18, paddingVertical: 12, borderRadius: 10 },
-  btnLightText: { color: BRAND, fontWeight: "800" },
-  btnOutline: {
+  root: { flex: 1, backgroundColor: colors.bg },
+  center: { flex: 1, alignItems: "center", justifyContent: "center", backgroundColor: colors.bg },
+  content: { paddingBottom: space.lg },
+  search: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: space.sm,
+    marginHorizontal: space.lg,
+    backgroundColor: colors.surface,
+    borderRadius: radius.pill,
     borderWidth: 1,
-    borderColor: "rgba(255,255,255,0.6)",
-    paddingHorizontal: 18,
-    paddingVertical: 12,
-    borderRadius: 10,
+    borderColor: colors.border,
+    paddingHorizontal: space.lg,
+    paddingVertical: 13,
+    ...shadow.sm,
   },
-  btnOutlineText: { color: "#fff", fontWeight: "700" },
-
-  section: { paddingHorizontal: 16, paddingTop: 24 },
-  sectionHeader: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
-  sectionTitle: { fontSize: 20, fontWeight: "800", color: TEXT },
-  viewAll: { color: BRAND, fontWeight: "700" },
-  muted: { color: MUTED, marginTop: 10 },
-
-  chips: { flexDirection: "row", flexWrap: "wrap", gap: 10, marginTop: 12 },
-  chip: {
-    paddingHorizontal: 16,
-    paddingVertical: 10,
-    borderRadius: 12,
-    borderWidth: 1,
-    borderColor: BORDER,
-    backgroundColor: "#fff",
+  searchText: { fontFamily: fonts.body, fontSize: type.body, color: colors.textMuted },
+  banners: { paddingHorizontal: space.lg, gap: space.md, marginTop: space.lg },
+  banner: {
+    flexDirection: "row",
+    alignItems: "center",
+    borderRadius: radius.lg,
+    padding: space.xl,
+    ...shadow.sm,
   },
-  chipText: { color: TEXT, fontWeight: "600" },
-
-  grid: { flexDirection: "row", flexWrap: "wrap", gap: 12, marginTop: 14 },
-  gridCard: {
-    width: "47%",
-    borderWidth: 1,
-    borderColor: BORDER,
-    borderRadius: 12,
-    overflow: "hidden",
-    backgroundColor: "#fff",
+  bannerTitle: { fontFamily: fonts.displayHeavy, fontSize: type.h1, marginBottom: 2 },
+  bannerSub: { fontFamily: fonts.medium, fontSize: type.sm, opacity: 0.9 },
+  bannerEmoji: { fontSize: 44 },
+  catHeader: { paddingHorizontal: space.lg, marginTop: space.xl },
+  sectionTitle: { fontFamily: fonts.display, fontSize: type.h2, color: colors.brandInk },
+  catRail: { paddingHorizontal: space.lg, gap: space.lg, marginTop: space.md },
+  cat: { alignItems: "center", gap: 6, width: 68 },
+  catIcon: {
+    width: 60,
+    height: 60,
+    borderRadius: radius.lg,
+    alignItems: "center",
+    justifyContent: "center",
   },
-  gridImage: { width: "100%", height: 120, backgroundColor: SURFACE },
-  gridBody: { padding: 10, gap: 2 },
-  gridName: { fontSize: 15, fontWeight: "700", color: TEXT },
-  gridPrice: { fontSize: 15, fontWeight: "800", color: BRAND },
-
-  cta: { backgroundColor: SURFACE, borderRadius: 16, padding: 24, alignItems: "center", gap: 10 },
-  ctaTitle: { fontSize: 18, fontWeight: "800", color: TEXT },
-  ctaText: { color: MUTED, textAlign: "center", lineHeight: 20 },
-  ctaBtn: { backgroundColor: BRAND, paddingHorizontal: 22, paddingVertical: 14, borderRadius: 12, marginTop: 4 },
-  ctaBtnText: { color: "#fff", fontWeight: "800" },
-
-  errorText: { color: "#dc2626", textAlign: "center" },
-  retryBtn: { backgroundColor: BRAND, paddingHorizontal: 20, paddingVertical: 10, borderRadius: 8 },
-  retryText: { color: "#fff", fontWeight: "700" },
+  catEmoji: { fontSize: 28 },
+  catLabel: { fontFamily: fonts.medium, fontSize: type.xs, color: colors.text, textAlign: "center" },
+  error: { color: colors.danger, fontFamily: fonts.medium, textAlign: "center", marginTop: space.lg, paddingHorizontal: space.lg },
 });

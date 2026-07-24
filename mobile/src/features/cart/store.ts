@@ -6,15 +6,17 @@ import type { CartItem } from "@/features/cart/types";
 interface CartState {
   items: CartItem[];
   addItem: (item: CartItem) => void;
-  updateQuantity: (productId: string, weight: string, quantity: number) => void;
-  removeItem: (productId: string, weight: string) => void;
+  updateQuantity: (productId: string, packId: string, quantity: number) => void;
+  removeItem: (productId: string, packId: string) => void;
   clear: () => void;
   subtotal: () => number;
   totalCount: () => number;
+  quantityOf: (productId: string, packId: string) => number;
 }
 
-function lineKey(productId: string, weight: string): string {
-  return `${productId}__${weight}`;
+/** A cart line is unique per product + pack (design rule). */
+function lineKey(productId: string, packId: string): string {
+  return `${productId}__${packId}`;
 }
 
 export const useCartStore = create<CartState>()(
@@ -24,14 +26,14 @@ export const useCartStore = create<CartState>()(
 
       addItem: (item) =>
         set((state) => {
-          const key = lineKey(item.productId, item.weight);
+          const key = lineKey(item.productId, item.packId);
           const existing = state.items.find(
-            (i) => lineKey(i.productId, i.weight) === key
+            (i) => lineKey(i.productId, i.packId) === key
           );
           if (existing) {
             return {
               items: state.items.map((i) =>
-                lineKey(i.productId, i.weight) === key
+                lineKey(i.productId, i.packId) === key
                   ? {
                       ...i,
                       quantity: Math.min(
@@ -46,21 +48,27 @@ export const useCartStore = create<CartState>()(
           return { items: [...state.items, item] };
         }),
 
-      updateQuantity: (productId, weight, quantity) =>
+      updateQuantity: (productId, packId, quantity) =>
         set((state) => ({
           items: state.items
             .map((i) =>
-              lineKey(i.productId, i.weight) === lineKey(productId, weight)
-                ? { ...i, quantity: Math.max(1, quantity) }
+              lineKey(i.productId, i.packId) === lineKey(productId, packId)
+                ? {
+                    ...i,
+                    quantity: Math.min(
+                      Math.max(0, quantity),
+                      i.maxStock || Infinity
+                    ),
+                  }
                 : i
             )
             .filter((i) => i.quantity > 0),
         })),
 
-      removeItem: (productId, weight) =>
+      removeItem: (productId, packId) =>
         set((state) => ({
           items: state.items.filter(
-            (i) => lineKey(i.productId, i.weight) !== lineKey(productId, weight)
+            (i) => lineKey(i.productId, i.packId) !== lineKey(productId, packId)
           ),
         })),
 
@@ -70,11 +78,15 @@ export const useCartStore = create<CartState>()(
         get().items.reduce((sum, i) => sum + i.price * i.quantity, 0),
 
       totalCount: () => get().items.reduce((sum, i) => sum + i.quantity, 0),
+
+      quantityOf: (productId, packId) =>
+        get().items.find(
+          (i) => lineKey(i.productId, i.packId) === lineKey(productId, packId)
+        )?.quantity ?? 0,
     }),
     {
-      name: "gsnack-cart",
+      name: "chatpat-cart",
       storage: createJSONStorage(() => AsyncStorage),
-      // Only persist the items array; the action functions are recreated on load.
       partialize: (state) => ({ items: state.items }),
     }
   )
