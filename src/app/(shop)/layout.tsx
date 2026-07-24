@@ -1,16 +1,9 @@
-import { Navbar } from "@/website/components/layout/Navbar";
-import { Footer } from "@/website/components/layout/Footer";
+import { ChatpatShell } from "@/website/components/chatpat/ChatpatShell";
 
 export default function ShopLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
-  return (
-    <div className="flex min-h-screen flex-col">
-      <Navbar />
-      <main className="flex-1">{children}</main>
-      <Footer />
-    </div>
-  );
+  return <ChatpatShell>{children}</ChatpatShell>;
 }

@@ -7,7 +7,7 @@
 }
 
 body {
-  @apply bg-masala-50 text-masala-900 antialiased;
+  @apply bg-masala-50 font-sans text-masala-900 antialiased;
 }
 
 @layer components {
@@ -45,5 +45,34 @@ body {
 
   .card {
     @apply rounded-xl border border-masala-100 bg-white shadow-sm;
+  }
+
+  /* ── Chatpat storefront ── */
+  .cp-container {
+    @apply mx-auto w-full max-w-chatpat px-4 sm:px-6 lg:px-8;
+  }
+  .cp-btn {
+    @apply inline-flex items-center justify-center gap-2 rounded-full px-5 py-3 text-sm font-semibold transition disabled:cursor-not-allowed disabled:opacity-40;
+  }
+  .cp-btn-primary {
+    @apply cp-btn bg-chatpat-yellow text-chatpat-ink hover:brightness-95;
+  }
+  .cp-btn-dark {
+    @apply cp-btn bg-chatpat-brand text-white hover:brightness-110;
+  }
+  .cp-btn-whatsapp {
+    @apply cp-btn bg-chatpat-whatsapp text-white hover:brightness-105;
+  }
+  .cp-btn-outline {
+    @apply cp-btn border border-chatpat-borderstrong bg-transparent text-chatpat-brand hover:bg-chatpat-cream;
+  }
+  .cp-input {
+    @apply w-full rounded-chatpat-md border border-chatpat-border bg-white px-4 py-3 text-sm text-chatpat-ink outline-none placeholder:text-chatpat-faint focus:border-chatpat-yellow focus:ring-2 focus:ring-chatpat-yellowsoft;
+  }
+  .cp-card {
+    @apply overflow-hidden rounded-chatpat-lg border border-chatpat-border bg-chatpat-surface shadow-chatpat-sm;
+  }
+  .font-display {
+    font-family: var(--font-display), var(--font-body), system-ui, sans-serif;
   }
 }

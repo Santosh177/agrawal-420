@@ -1,13 +1,28 @@
 import type { Metadata } from "next";
+import { Poppins, Jost } from "next/font/google";
 import "./globals.css";
+
+const poppins = Poppins({
+  subsets: ["latin"],
+  weight: ["400", "500", "600", "700"],
+  variable: "--font-body",
+  display: "swap",
+});
+
+const jost = Jost({
+  subsets: ["latin"],
+  weight: ["600", "700", "800"],
+  variable: "--font-display",
+  display: "swap",
+});
 
 export const metadata: Metadata = {
   title: {
-    default: "Namkeen 420 | Freshly Made Indian Snacks",
-    template: "%s | Namkeen 420",
+    default: "Chatpat — B2B Wholesale Snacks",
+    template: "%s | Chatpat",
   },
   description:
-    "Order authentic Indian namkeen and snacks from Namkeen 420. Aloo bhujia, sev, mixtures and more, delivered fresh.",
+    "Chatpat wholesale snacks for retailers — namkeen, biscuits, papad, chips and more. Build a cart and order on WhatsApp.",
 };
 
 export default function RootLayout({
@@ -16,7 +31,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="en">
+    <html lang="en" className={`${poppins.variable} ${jost.variable}`}>
       <body>{children}</body>
     </html>
   );
